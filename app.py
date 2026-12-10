@@ -140,7 +140,8 @@ def yahoo_chart(sym, interval='1d', period='6mo'):
     return {'price': price, 'previous': prev, 'change': changed,
             'change_pct': round(changed / prev * 100, 3) if changed is not None and prev else None,
             'asof': asof, 'source': 'Yahoo Finance（非官方、可能延遲）', 'url': 'https://finance.yahoo.com/quote/' + urllib.parse.quote(sym),
-            'history': points, 'currency': meta.get('currency')}
+            'history': points, 'currency': meta.get('currency'),
+            'display_name': meta.get('longName') or meta.get('shortName') or meta.get('displayName')}
 
 
 def twse_mis():
@@ -378,7 +379,7 @@ def _walkforward(prices,feats,horizon):
             'method':'逐時點只使用過往資料，評估窗口間隔至少為預測期長度。樣本不足15次不顯示命中率。'}
 
 
-def directional_forecast(quote, risk, symbol):
+def directional_forecast(quote, risk, symbol, sensitivity=None):
     points=quote.get('history') or []
     prices=[float(v['value']) for v in points if num(v.get('value')) and num(v.get('value'))>0]
     spot=num(quote.get('price'))
@@ -398,7 +399,8 @@ def directional_forecast(quote, risk, symbol):
         # 國際風險修正是透明、低權重的情境位移，不是經校準的機率。
         # 債券 ETF 避免直接套用股票市場的情緒分數。
         max_days=min(h,21)
-        shift=(risk_score * max_days * .00006 * STOCKS[symbol]['sensitivity']) if symbol!='00953B' else 0.0
+        factor_sensitivity = (sensitivity if sensitivity is not None else STOCKS.get(symbol, {}).get('sensitivity', 1.0))
+        shift=(risk_score * max_days * .00006 * factor_sensitivity) if symbol!='00953B' else 0.0
         shift=max(-.012,min(.012,shift))
         low=spot*math.exp(pred['p10']+shift)
         mid=spot*math.exp(pred['p50']+shift)
@@ -519,6 +521,150 @@ def impact_matrix(factors):
             for key,name,context,ex in mapping]
 
 
+
+# V4: 任意台灣股票代碼／美國股票代碼／台灣加權指數，和五檔原有 ETF 並行。
+# 嚴格驗證代號，避免讓請求指定任何第三方網址。大眾可用頁面只使用固定資料來源。
+TW_POPULAR = {'2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
+              '2882': '國泰金', '0050': '元大台灣50', '006208': '富邦台50',
+              '00713': '元大台灣高息低波', '00929': '復華台灣科技優息',
+              '00953B': '群益優選非投等債'}
+TW_ALIASES = {'台積電': '2330', '鴻海': '2317', '聯發科': '2454', '台達電': '2308',
+              '國泰金': '2882', '元大台灣50': '0050', '富邦台50': '006208',
+              '復華台灣科技優息': '00929'}
+US_POPULAR = {'NVDA': 'NVIDIA', 'AAPL': 'Apple', 'MSFT': 'Microsoft', 'GOOGL': 'Alphabet',
+              'AMZN': 'Amazon', 'TSLA': 'Tesla', 'META': 'Meta', 'TSM': 'TSMC ADR',
+              'SPY': 'SPDR S&P500 ETF', 'QQQ': 'Invesco QQQ'}
+INDEX_POPULAR = {'^TWII': '臺灣加權股價指數', '^GSPC': 'S&P 500 指數',
+                 '^IXIC': 'NASDAQ 綜合指數', '^DJI': '道瓊工業指數'}
+INDEX_ALIASES = {'TAIEX':'^TWII', 'TWII':'^TWII', '台股':'^TWII',
+                 '台股指數':'^TWII', '加權':'^TWII', '加權指數':'^TWII',
+                 '臺灣加權指數':'^TWII', '台灣加權指數':'^TWII',
+                 'SP500':'^GSPC', 'S&P500':'^GSPC', 'NASDAQ':'^IXIC', 'DJI':'^DJI'}
+
+
+def resolve_asset(market, raw):
+    market=(market or '').lower().strip()
+    symbol=(raw or '').strip().upper()
+    if len(symbol)>36 or market not in ('tw','us','index'):
+        raise ValueError('市場或代號不正確。請選台股、美股或指數。')
+    if market=='index':
+        symbol=INDEX_ALIASES.get(symbol, symbol)
+        if symbol not in INDEX_POPULAR:
+            raise ValueError('指數目前支援 ^TWII、^GSPC、^IXIC、^DJI。')
+        return {'symbol':symbol,'yahoo':symbol,'market':'index','name':INDEX_POPULAR[symbol],
+                'kind':'台灣指數' if symbol=='^TWII' else '美國指數','unit':'點','sensitivity':1.0,
+                'listing':'指數','source_market':'台灣' if symbol=='^TWII' else '美國'}
+    if market=='tw':
+        symbol=TW_ALIASES.get(symbol, symbol)
+        symbol=re.sub(r'\.(?:TW|TWO)$','',symbol)
+        if not re.fullmatch(r'[0-9]{4,6}[A-Z]?',symbol):
+            raise ValueError('台股請輸入股票代號（例如 2330、0050、00953B）。')
+        return {'symbol':symbol,'yahoo':symbol+'.TW','market':'tw',
+                'name':TW_POPULAR.get(symbol,symbol),'kind':'台灣上市／上櫃股票或 ETF',
+                'unit':'元','sensitivity':1.0,'listing':'上市','source_market':'台灣'}
+    if not re.fullmatch(r'[A-Z][A-Z0-9.-]{0,11}',symbol):
+        raise ValueError('美股請輸入英文字母代號（例如 AAPL、NVDA、MSFT）。')
+    # Yahoo uses BRK-B rather than BRK.B for classes.
+    yahoo=symbol.replace('.', '-')
+    return {'symbol':symbol,'yahoo':yahoo,'market':'us',
+            'name':US_POPULAR.get(symbol,symbol),'kind':'美國股票／ETF',
+            'unit':'美元','sensitivity':1.0,'listing':'美股','source_market':'美國'}
+
+
+def single_twse_mis(asset):
+    symbol=asset['symbol']
+    channel='tse_t00.tw' if asset['market']=='index' and symbol=='^TWII' else 'tse_'+symbol+'.tw'
+    if asset['market']=='index' and symbol!='^TWII': return None
+    url='https://mis.twse.com.tw/stock/api/getStockInfo.jsp?'+urllib.parse.urlencode({'ex_ch':channel,'json':'1','delay':'0'})
+    try:
+        data=json.loads(fetch(url, timeout=6))
+        row=(data.get('msgArray') or [None])[0]
+        if not row: return None
+        price=num(row.get('z')) or num(row.get('pz'))
+        prev=num(row.get('y'))
+        if price is None: return None
+        stamp=None
+        if row.get('tlong'):
+            try: stamp=dt.datetime.fromtimestamp(int(row['tlong'])/1000,TW).isoformat(timespec='seconds')
+            except (OSError,ValueError): pass
+        if not stamp and row.get('d') and row.get('t'):
+            try: stamp=dt.datetime.strptime(row['d']+' '+row['t'],'%Y%m%d %H:%M:%S').replace(tzinfo=TW).isoformat(timespec='seconds')
+            except ValueError: pass
+        return {'price':price,'previous':prev,'change':price-prev if prev else None,
+                'change_pct':round((price/prev-1)*100,3) if prev else None,
+                'asof':stamp,'source':'臺灣證交所 MIS（盤中；時間依來源）',
+                'url':'https://mis.twse.com.tw/stock/index.jsp'}
+    except Exception: return None
+
+
+def fetch_asset_history(asset):
+    yahoo=asset['yahoo']
+    try:
+        return get_cached('v4-hist:'+yahoo,600,lambda: yahoo_chart(yahoo,period='5y')),yahoo
+    except Exception:
+        if asset['market']=='tw':
+            yahoo=asset['symbol']+'.TWO'
+            try:
+                result=get_cached('v4-hist:'+yahoo,600,lambda: yahoo_chart(yahoo,period='5y'))
+                asset['listing']='上櫃'
+                asset['kind']='台灣上櫃股票或 ETF'
+                return result,yahoo
+            except Exception: pass
+        return {'price':None,'history':[],'error':'外部歷史行情暫時無法取得'},asset['yahoo']
+
+
+def dynamic_factors():
+    def one(ticker):
+        try: return ticker, get_cached('factor:'+ticker,90,lambda: yahoo_chart(ticker,period='5d'))
+        except Exception: return ticker,{}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        r=dict(pool.map(one,['^IXIC','SOXX','CL=F','^TNX','TWD=X']))
+    risk=analyze_factors(r,[])
+    risk['note']='全球風險分數僅參考公開市場波動，非新聞全文理解，也未按單一公司產業曝險校準。'
+    risk['factors_ok']=sum(1 for x in r.values() if x.get('price') is not None)
+    if risk['factors_ok']==0:
+        risk['score']=0;risk['label']='國際因子無資料（未調整）'
+    return risk,r
+
+
+def get_dynamic_asset(market,symbol):
+    asset=resolve_asset(market,symbol)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        history_f=pool.submit(fetch_asset_history,asset)
+        live_f=pool.submit(single_twse_mis,asset) if (asset['market']=='tw' or asset['symbol']=='^TWII') else None
+        history,yahoo=history_f.result()
+        mis=live_f.result() if live_f else None
+    quote=dict(mis or history)
+    if mis and (history.get('history')):
+        quote['history']=history['history']
+    elif history.get('price') is not None:
+        quote=history
+    if quote.get('price') is None and history.get('price') is not None:
+        quote=dict(history)
+    quote['symbol']=asset['symbol']
+    quote['yahoo_symbol']=yahoo
+    quote['name']=TW_POPULAR.get(asset['symbol']) or INDEX_POPULAR.get(asset['symbol']) or US_POPULAR.get(asset['symbol']) or history.get('display_name') or asset['name']
+    quote['market']=asset['market'];quote['market_label']=asset['source_market']
+    quote['listing']=asset['listing'];quote['kind']=asset['kind'];quote['unit']=asset['unit']
+    quote['currency']='TWD' if asset['market']=='tw' else ('USD' if asset['market']=='us' else 'INDEX')
+    quote['history']=history.get('history') or []
+    quote['stale']=True
+    if quote.get('asof'):
+        try:
+            stamp=dt.datetime.fromisoformat(quote['asof'])
+            quote['stale']=(now()-stamp).total_seconds()>900
+        except (ValueError,TypeError): pass
+    # 較新的 MIS 盤中價若恰無時間，保守不宣稱即時。
+    risk,factors=dynamic_factors()
+    quote['signal']=etf_signal(asset['symbol'],quote,factors,risk)
+    quote['prediction']=get_cached('v4-pred:'+market+':'+asset['symbol']+':'+str(quote.get('price'))+':'+str(risk.get('score'))+':'+str((quote.get('history') or [{}])[-1].get('date')),600,
+        lambda: directional_forecast(quote,risk,asset['symbol'],asset['sensitivity']))
+    # 網頁只需近一年走勢；預測使用完整歷史，減輕傳輸量。
+    quote['sample_days']=len(quote['history'])
+    quote['history']=quote['history'][-260:]
+    return {'mode':'live','generated_at':iso(),'asset':quote,'risk':risk,'version':4,
+            'important':'預測為歷史相似情境統計。非實際勝率保證；行情可能延遲、休市或受到資料提供者限制。'}
+
 def sample_data():
     # 僅供無網路視覺驗收；前端醒目顯示 DEMO 標記，絕非市場真實數據。
     import random
@@ -549,6 +695,15 @@ def sample_data():
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / 'static'), **kwargs)
+    def _send_json(self,code,obj):
+        raw=json.dumps(obj,ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type','application/json; charset=utf-8')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Length',str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def _authorized(self):
         # Local mode is unrestricted only on loopback. Public-bound processes
         # must have a configured user and password before startup.
@@ -600,6 +755,36 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Location','/')
             self.end_headers()
             return
+        if self.path.split('?',1)[0] == '/api/asset':
+            try:
+                parsed=urllib.parse.urlsplit(self.path)
+                query=urllib.parse.parse_qs(parsed.query,max_num_fields=10)
+                market=(query.get('market') or [''])[0]
+                symbol=(query.get('symbol') or [''])[0]
+                # Basic per-client pressure limit for a publicly reachable endpoint.
+                ip=self.client_address[0]
+                stamp=time.monotonic()
+                with _lock:
+                    hits=_cache.get('v4-rate:'+ip,[])
+                    hits=[t for t in hits if stamp-t<60]
+                    if len(hits)>=16:
+                        blocked=True
+                    else:
+                        blocked=False
+                        hits.append(stamp)
+                    _cache['v4-rate:'+ip]=hits
+                if blocked:
+                    self._send_json(429,{'error':'請求過於頻繁；請稍後再查詢。'})
+                    return
+                resolve_asset(market,symbol)
+                data=get_cached('v4-asset:'+market+':'+symbol.upper().strip(),150,
+                       lambda: get_dynamic_asset(market,symbol))
+                self._send_json(200,data)
+            except ValueError as e:
+                self._send_json(400,{'error':str(e)})
+            except Exception:
+                self._send_json(503,{'error':'外部行情服務暫時無法使用，請稍後更新；未產生虛構預測。'})
+            return
         if self.path.startswith('/api/overview'):
             try:
                 data = sample_data() if self.server.demo else collect_live()
@@ -632,6 +817,7 @@ def main():
     args = parser.parse_args()
     username = os.environ.get('ETF_DASH_USER', '').strip()
     password = os.environ.get('ETF_DASH_PASSWORD', '')
+    is_public_bind = args.host not in ('127.0.0.1', 'localhost', '::1')
     if (username and not password) or (password and not username):
         parser.error('ETF_DASH_USER 與 ETF_DASH_PASSWORD 必須同時設定。')
     missing = [f for f in ('index.html', 'app.js', 'styles.css')

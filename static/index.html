@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#08121d">
   <meta name="description" content="ETF 國際情勢雷達：台股 ETF 市場行情、全球總經指標、新聞風險與統計情境分析。">
-  <title>VECTOR 3.0｜五檔 ETF 明日漲跌預測中心</title>
+  <title>VECTOR 4.0｜台股、美股、加權指數漲跌預測</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/v2.css">
   <link rel="stylesheet" href="/v3.css">
+  <link rel="stylesheet" href="/markets.css">
 </head>
 <body>
 <div class="app-shell">
@@ -16,7 +17,8 @@
     <a class="brand" href="#top" aria-label="ETF Radar 首頁"><span class="brand-mark">◈</span><span>VECTOR<span class="brand-dot">.</span><small>ETF INTELLIGENCE</small></span></a>
     <div class="rail-label">導覽</div>
     <nav class="rail-nav">
-      <a href="#overview" class="active"><span>▦</span> 漲跌預測首頁</a>
+      <a href="#market-search" class="active"><span>⌕</span> 台股／美股／加權指數</a>
+      <a href="#overview"><span>▦</span> 五檔 ETF 預測</a>
       <a href="#compare"><span>▥</span> 五檔預測比較</a><a href="#predict"><span>◉</span> 單檔情境推估</a>
       <a href="#impact"><span>⊞</span> 事件影響矩陣</a><a href="#simulator"><span>◇</span> 壓力測試</a><a href="#macro"><span>⌁</span> 全球風險因子</a>
       <a href="#news"><span>≋</span> 國際新聞</a>
@@ -34,8 +36,8 @@
     <header class="page-header" id="overview">
       <div>
         <div class="eyebrow">MARKET SITUATION ROOM <span class="eyebrow-line"></span> FIVE ETF INTELLIGENCE</div>
-        <h1>明天會漲還是跌？<em>直接看預測。</em></h1>
-        <p class="lead">0050、00702、00713、00929、00953B｜根據可取得的真實行情，顯示歷史類比預測方向、預估價格與模型驗證。</p>
+        <h1>台股、美股、台股指數。<em>直接看預測。</em></h1>
+        <p class="lead">搜尋 2330、NVDA、AAPL 或臺灣加權指數，查看下一交易日、1 週、1 個月及 3 個月的歷史情境預估；原有五檔 ETF 照常保留。</p>
       </div>
       <div class="header-actions">
         <label for="freq" class="visually-hidden">自動更新間隔</label>
@@ -45,6 +47,41 @@
     </header>
     <div id="alert" class="alert" role="status"><span class="alert-dot"></span><span id="alertText">正在讀取市場資料...</span><span class="alert-right" id="updateTime">尚未更新</span></div>
     <div id="demoBanner" class="demo-banner" hidden>展示模式｜所有報價均為虛構數字，請用一般模式啟動以讀取資料來源。</div>
+
+    <section class="market-search-panel" id="market-search" aria-label="自由搜尋台股美股及指數預測">
+      <div class="market-head"><div>
+        <div class="eyebrow">MARKET FORECAST ENGINE · V4</div>
+        <h2>全市場 <span class="v3-green">代號搜尋預測</span></h2>
+        <p>輸入股票代號即可計算；台股支援上市及部分上櫃代號，美股輸入英文代號，指數可直接點選。</p>
+      </div><span class="market-tag">即時查詢 · 歷史模型 · 非保證</span></div>
+      <div class="market-type-tabs" id="marketTypeTabs" role="group" aria-label="選擇市場">
+        <button type="button" data-market="tw">🇹🇼 台灣股票／ETF</button>
+        <button type="button" data-market="us">🇺🇸 美國股票／ETF</button>
+        <button type="button" data-market="index" class="active">📊 台股及美國指數</button>
+      </div>
+      <form id="marketLookupForm" class="market-form">
+        <label class="visually-hidden" for="marketTicker">股票／指數代號</label>
+        <input id="marketTicker" type="search" inputmode="text" autocomplete="off" spellcheck="false" maxlength="36" value="^TWII" placeholder="輸入 2330、AAPL 或 ^TWII" required>
+        <button id="marketLookupBtn" type="submit" class="btn-primary">⌕ 開始預測</button>
+      </form>
+      <div class="market-examples" id="marketExamples" aria-label="快速查詢">
+        <button type="button" data-quick-market="index" data-quick-symbol="^TWII">台灣加權 ^TWII</button>
+        <button type="button" data-quick-market="tw" data-quick-symbol="2330">台積電 2330</button>
+        <button type="button" data-quick-market="tw" data-quick-symbol="2317">鴻海 2317</button>
+        <button type="button" data-quick-market="us" data-quick-symbol="NVDA">NVIDIA</button>
+        <button type="button" data-quick-market="us" data-quick-symbol="AAPL">Apple</button>
+        <button type="button" data-quick-market="index" data-quick-symbol="^GSPC">S&amp;P 500</button>
+      </div>
+      <div class="market-status" id="marketStatus" role="status" aria-live="polite">可選取快捷項目或輸入代號開始預測。</div>
+      <div class="market-periods" id="marketPeriods" role="group" aria-label="選擇單一股票預測期間">
+        <button type="button" data-market-period="day" class="active">下一交易日</button>
+        <button type="button" data-market-period="week">1 週</button>
+        <button type="button" data-market-period="month">1 個月</button>
+        <button type="button" data-market-period="quarter">3 個月</button>
+      </div>
+      <div id="marketResult" class="market-result"><div class="empty-state">正在取得台灣加權指數資料…</div></div>
+      <div class="market-disclaimer"><strong>預測不是保證：</strong> 來源為證交所 MIS（部分台股盤中報價）及 Yahoo Finance 非官方歷史行情；上漲占比是歷史相似案例，不是已校準的未來機率。休市、限流、資料不足都會明確標示。</div>
+    </section>
 
     <section class="forecast-first" id="forecasts" aria-label="ETF漲跌預測主頁">
       <div class="forecast-heading">
@@ -148,5 +185,6 @@
 </div>
 <script src="/app.js"></script>
 <script src="/v3.js"></script>
+<script src="/markets.js"></script>
 </body>
 </html>
