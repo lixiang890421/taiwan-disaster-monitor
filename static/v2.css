@@ -1,0 +1,58 @@
+/* VECTOR ETF Radar v2 — additional analysis panels */
+.briefing{margin:28px 0 30px;border:1px solid rgba(80,226,204,.35);border-radius:18px;background:linear-gradient(115deg,rgba(23,64,71,.80),rgba(18,36,54,.94));padding:25px 28px;box-shadow:0 10px 35px rgba(0,0,0,.08)}
+.brief-header,.section-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brief-header h2{font-size:24px;margin:10px 0 0}
+.caution-label{font-size:11px;color:#d5c28e;border:1px solid #675c3a;background:#2a2b27;padding:8px 12px;border-radius:50px}
+.brief-content{margin-top:15px;display:grid;grid-template-columns:minmax(260px,1.2fr) minmax(260px,1fr);gap:25px;align-items:start}
+.brief-main strong{color:#4be0cd;font-size:21px}
+.brief-main p{margin:6px 0;line-height:1.7;color:#d5e2ea}
+.brief-tags{display:flex;flex-wrap:wrap;align-content:start;gap:9px}
+.brief-tag{padding:8px 12px;border:1px solid #3e5664;border-radius:8px;background:#142d3d;color:#b9d3e1;font-size:12px}
+.brief-tag.neg{color:#ff9a9f;border-color:#73474d}.brief-tag.pos{color:#65e1bd;border-color:#346a64}
+.section-description{margin:0 0 19px;color:#a2bdcb;line-height:1.8}
+.section-description strong{color:#cfe2eb}
+.table-scroller{overflow-x:auto;border:1px solid #2d4351;border-radius:13px;background:#112330}
+.forecast-table,.impact-table,.portfolio-table{width:100%;border-collapse:collapse;min-width:960px;font-size:13px;text-align:left}
+.forecast-table th,.impact-table th,.portfolio-table th{font-size:11px;letter-spacing:.035em;font-weight:700;color:#a2bdcb;background:#162e3b;border-bottom:1px solid #385061;padding:14px 12px;white-space:nowrap}
+.forecast-table td,.impact-table td,.portfolio-table td{padding:15px 12px;border-bottom:1px solid #2b4051;white-space:nowrap;color:#e2f0f7;vertical-align:middle}
+.forecast-table tbody tr:last-child td,.impact-table tbody tr:last-child td,.portfolio-table tbody tr:last-child td{border-bottom:none}
+.forecast-table tbody tr,.impact-table tbody tr{cursor:pointer;transition:background .2s}
+.forecast-table tbody tr:hover,.impact-table tbody tr:hover{background:#213b48}
+.forecast-table tbody tr:focus-visible,.impact-table tbody tr:focus-visible{outline:2px solid #50e2cc;outline-offset:-3px}
+.td-code{font-size:16px;color:#57dcca;display:block}.td-name,.td-sub{font-size:11px;display:block;margin-top:4px;color:#9aafba}
+.td-sub.up{color:#54dab4}.td-sub.down{color:#fc9497}
+.signal-chip{display:inline-block;font-weight:700;padding:6px 9px;border-radius:8px;font-size:12px;white-space:nowrap}
+.signal-chip.bullish{color:#57ddb8;background:#143d37;border:1px solid #367a68}
+.signal-chip.bearish{color:#ff9899;background:#3d2932;border:1px solid #784451}
+.signal-chip.neutral{color:#d7c897;background:#34352d;border:1px solid #635b43}
+.scenario-pct{display:block;font-size:10px;margin-top:5px}
+.no-data{font-size:12px;color:#8aa4b4}
+.table-empty{text-align:center;padding:28px!important;color:#a7bdca!important}
+.segmented,.news-filters{display:flex;flex-wrap:wrap;gap:7px}
+.segmented button,.news-filters button{background:#142b39;border:1px solid #334b5a;border-radius:9px;color:#bad0de;padding:8px 12px;cursor:pointer}
+.segmented button.active,.news-filters button.active{background:#1f615e;border-color:#53c4b5;color:white}
+.signal-decomposition{padding:22px 26px;border-top:1px solid #2e4555;display:grid;grid-template-columns:220px 1fr;gap:22px}
+.signal-decomposition h3{font-size:19px;margin:8px 0}
+.signal-list{display:flex;flex-direction:column;gap:6px}
+.signal-head{display:flex;gap:14px;align-items:center;padding-bottom:9px}
+.signal-detail{display:grid;grid-template-columns:56px 1fr 70px;gap:9px;padding:7px 0;border-bottom:1px dashed #294659;align-items:center}
+.signal-detail strong{text-align:right}.pill-type{border:1px solid #324e5e;border-radius:7px;text-align:center;color:#8fdace;font-size:11px;padding:4px 0}
+.impact-table{text-align:center;min-width:800px}.impact-table td:first-child,.impact-table th:first-child{text-align:left}
+.impact-cell{display:inline-block;min-width:52px;padding:6px 8px;font-size:11px;border-radius:7px}
+.impact-pos{color:#6ee1c3;background:rgba(53,139,112,.18)}.impact-neg{color:#ffaaa9;background:rgba(190,75,76,.15)}.impact-zero{color:#819ba9}
+.impact-explain{margin-top:12px;background:#102b36;border-left:3px solid #50dfc9;padding:15px 17px;color:#c1d7df;line-height:1.7;border-radius:0 9px 9px 0}
+.simulator-grid{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(350px,1.1fr);gap:17px}
+.sim-controls,.shock-results{background:#102331;border:1px solid #2e4655;border-radius:12px;padding:21px}
+.sim-controls{display:flex;flex-direction:column;gap:13px}
+.sim-controls label{display:flex;justify-content:space-between;color:#e3f1f7}
+.sim-controls label strong{color:#54dcc5}
+.sim-controls input[type=range]{width:100%;accent-color:#50dac6;margin-bottom:11px}
+.stress-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px}
+.stress-row{display:grid;grid-template-columns:minmax(130px,1fr) 86px 95px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #2a4051}
+.stress-row span:last-child{text-align:right}.stress-row strong{text-align:right}.stress-row small{display:block;color:#839daa;font-size:10px}
+.stress-row+.small-muted{margin-top:12px;line-height:1.7}
+.portfolio-table{min-width:780px}.pos-input{background:#0b1c2a;border:1px solid #355062;border-radius:6px;padding:9px;color:#eaf6f7;width:100px;max-width:100%;font-size:13px}
+.pos-input:focus{outline:1px solid #50e2cc}.portfolio-summary{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:12px;color:#c1d6df}.portfolio-summary strong{color:#52ddc3;margin-left:6px;font-size:17px}
+.portfolio-summary button{margin-left:auto}
+@media(max-width:900px){.brief-content,.signal-decomposition,.simulator-grid{grid-template-columns:1fr}.brief-header,.section-heading{flex-wrap:wrap}.brief-header h2{font-size:21px}}
+@media(max-width:520px){.briefing{padding:20px 16px}.sim-controls,.shock-results{padding:16px}.signal-decomposition{padding:19px 15px}.forecast-table,.portfolio-table,.impact-table{font-size:12px}.stress-row{grid-template-columns:minmax(95px,1fr) 65px 90px;font-size:11px}.portfolio-summary{justify-content:space-between}}

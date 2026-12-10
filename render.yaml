@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: vector-etf-forecast-cloud
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: python -m compileall -q app.py
+    startCommand: python app.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health

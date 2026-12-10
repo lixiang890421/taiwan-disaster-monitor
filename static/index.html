@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08121d">
+  <meta name="description" content="ETF 國際情勢雷達：台股 ETF 市場行情、全球總經指標、新聞風險與統計情境分析。">
+  <title>VECTOR 3.0｜五檔 ETF 明日漲跌預測中心</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/v2.css">
+  <link rel="stylesheet" href="/v3.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="rail">
+    <a class="brand" href="#top" aria-label="ETF Radar 首頁"><span class="brand-mark">◈</span><span>VECTOR<span class="brand-dot">.</span><small>ETF INTELLIGENCE</small></span></a>
+    <div class="rail-label">導覽</div>
+    <nav class="rail-nav">
+      <a href="#overview" class="active"><span>▦</span> 漲跌預測首頁</a>
+      <a href="#compare"><span>▥</span> 五檔預測比較</a><a href="#predict"><span>◉</span> 單檔情境推估</a>
+      <a href="#impact"><span>⊞</span> 事件影響矩陣</a><a href="#simulator"><span>◇</span> 壓力測試</a><a href="#macro"><span>⌁</span> 全球風險因子</a>
+      <a href="#news"><span>≋</span> 國際新聞</a>
+      <a href="#portfolio"><span>▣</span> 我的持股試算</a><a href="#tracking"><span>◎</span> 預估追蹤</a>
+    </nav>
+    <div class="rail-spacer"></div>
+    <div class="aside-note"><div class="small-status-dot"></div><strong>LIVE DATA SYSTEM</strong><p>實際行情取決於資料提供者是否可連線、是否休市，以及報價延遲。</p></div>
+    <div class="aside-version">PERSONAL RESEARCH DESK · v3.0</div>
+  </aside>
+  <main class="main" id="top">
+    <div class="topline">
+      <div class="breadcrumbs">MY WORKSPACE <span>/</span> MARKET INTELLIGENCE</div>
+      <div class="topline-right"><span class="timezone">TAIWAN · UTC+8</span><span id="clock" class="clock">--:--:--</span></div>
+    </div>
+    <header class="page-header" id="overview">
+      <div>
+        <div class="eyebrow">MARKET SITUATION ROOM <span class="eyebrow-line"></span> FIVE ETF INTELLIGENCE</div>
+        <h1>明天會漲還是跌？<em>直接看預測。</em></h1>
+        <p class="lead">0050、00702、00713、00929、00953B｜根據可取得的真實行情，顯示歷史類比預測方向、預估價格與模型驗證。</p>
+      </div>
+      <div class="header-actions">
+        <label for="freq" class="visually-hidden">自動更新間隔</label>
+        <select id="freq" aria-label="自動更新間隔"><option value="60000">每 1 分鐘</option><option value="300000" selected>每 5 分鐘</option><option value="900000">每 15 分鐘</option></select>
+        <button id="refresh" class="btn-primary" type="button"><span>↻</span> 立即更新</button>
+      </div>
+    </header>
+    <div id="alert" class="alert" role="status"><span class="alert-dot"></span><span id="alertText">正在讀取市場資料...</span><span class="alert-right" id="updateTime">尚未更新</span></div>
+    <div id="demoBanner" class="demo-banner" hidden>展示模式｜所有報價均為虛構數字，請用一般模式啟動以讀取資料來源。</div>
+
+    <section class="forecast-first" id="forecasts" aria-label="ETF漲跌預測主頁">
+      <div class="forecast-heading">
+        <div><div class="eyebrow">PREDICTION FIRST · FORECAST MODEL V3</div>
+          <h2>五檔 ETF <span class="v3-green">漲跌預測</span></h2>
+          <p>直接看「方向、預估價、歷史相似情境上漲占比」。切換時間會重新顯示每檔結果。<strong>歷史比例不是未來保證機率。</strong></p></div>
+        <div class="forecast-tabs" id="forecastPeriods" role="group" aria-label="預測期間">
+          <button type="button" class="active" data-predperiod="day">下一交易日</button>
+          <button type="button" data-predperiod="week">1 週</button>
+          <button type="button" data-predperiod="month">1 個月</button>
+          <button type="button" data-predperiod="quarter">3 個月</button>
+        </div>
+      </div>
+      <div class="forecast-spotlight" id="forecastSpotlight"><div class="empty-state">預測模型啟動中，讀取歷史行情…</div></div>
+      <div class="v3-cards" id="forecastCards"><div class="empty-state">等待五檔預測結果…</div></div>
+      <div class="v3-bottom-grid">
+        <article class="v3-explain"><h3>為什麼預測這個方向？</h3><div id="forecastEvidence" class="v3-evidence">等待市場因子與模型結果。</div></article>
+        <article class="v3-verify"><h3>這個模型過去準不準？</h3><div id="forecastValidation" class="v3-evidence">歷史回測結果讀取中。</div></article>
+      </div>
+      <div class="v3-method"><strong>模型透明說明：</strong>採歷史相似情境的前瞻統計（動能、波動與均線），再輔以低權重全球風險修正。不是生成式 AI 判讀新聞全文，也不是經校準的上漲機率。缺乏價格或樣本時顯示「資料不足」，不會捏造數值。</div>
+    </section>
+
+    <section class="summary-grid" aria-label="市場摘要">
+      <article class="metric-card hero-metric"><div class="metric-kicker">GLOBAL RISK TEMPERATURE <span>● 分析引擎</span></div><div class="risk-main"><div id="riskValue" class="risk-value">—</div><div class="risk-side"><span id="riskLabel" class="risk-tag neutral">等待資料</span><p>依全球市場變動與新聞標題風險評估</p></div></div><div class="risk-meter"><div id="riskFill"></div></div><div class="risk-meter-labels"><span>偏空</span><span>中性</span><span>偏多</span></div></article>
+      <article class="metric-card"><div class="metric-kicker">TAIWAN WEIGHTED <span>^TWII</span></div><div id="taiexPrice" class="metric-large">—</div><div id="taiexChange" class="metric-change">等待行情</div><div id="taiexAsOf" class="metric-foot">台灣加權指數 · 資料時間未取得</div></article>
+      <article class="metric-card"><div class="metric-kicker">NASDAQ COMPOSITE <span>^IXIC</span></div><div id="nasPrice" class="metric-large">—</div><div id="nasChange" class="metric-change">等待行情</div><div id="nasAsOf" class="metric-foot">美國科技股風向 · 資料時間未取得</div></article>
+      <article class="metric-card"><div class="metric-kicker">DATA COVERAGE <span>DATA HEALTH</span></div><div id="coverage" class="metric-large">— / 5</div><div id="coverageText" class="metric-change neutral-text">等待 ETF 報價</div><div class="metric-foot">不使用未標示的假資料補缺值</div></article>
+    </section>
+
+    <section class="briefing" id="briefing">
+      <div class="brief-header"><div><span class="eyebrow">QUICK INTELLIGENCE / 研究摘要</span><h2>現在市場在傳達什麼訊號？</h2></div><span class="caution-label">規則式分析 · 非 AI 新聞全文閱讀</span></div>
+      <div id="briefBody" class="brief-content">取得行情後，這裡會整理本輪市場訊號。</div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="section-heading"><div><div class="eyebrow">00 / ALL ETF OUTLOOKS</div><h2>五檔 ETF 一次比較</h2></div><div class="segmented" id="comparisonPeriods" role="group" aria-label="比較期間"><button type="button" data-compare="week">1 週</button><button type="button" data-compare="month" class="active">1 個月</button><button type="button" data-compare="quarter">3 個月</button></div></div>
+      <p class="section-description">同時看五檔的目前行情、規則式訊號和未來價格的波動情境。<strong>偏多／偏空是觀察訊號，不是保證漲跌；價格區間不代表真正的命中機率。</strong></p>
+      <div class="table-scroller"><table class="forecast-table"><thead><tr><th>ETF／類型</th><th>最新價格</th><th>觀察訊號</th><th>偏空情境</th><th>基準情境</th><th>偏多情境</th><th>行情時間</th></tr></thead><tbody id="comparisonRows"><tr><td colspan="7" class="table-empty">正在讀取五檔 ETF …</td></tr></tbody></table></div>
+    </section>
+
+    <section class="section" id="predict">
+      <div class="section-heading"><div><div class="eyebrow">01 / ETF RADAR</div><h2>你的 ETF 觀察清單</h2></div><div class="section-hint">點選卡片，查看情境區間</div></div>
+      <div class="etf-grid" id="etfGrid"><div class="empty-state">正在讀取五檔 ETF...</div></div>
+      <div class="deep-dive">
+        <div class="deep-head"><div><div class="eyebrow">MODEL ANALYSIS · SELECTED ETF</div><h3><span id="selectedSymbol">0050</span> <span id="selectedName">元大台灣50</span></h3><p id="selectedSource" class="small-muted">資料來源與時間載入中</p></div><span class="model-type">歷史波動模型 · 非保證預測</span></div>
+        <div class="analysis-layout">
+          <div class="chart-panel"><div class="chart-header"><span>近期價格走勢</span><span id="historyMeta">—</span></div><div id="priceChart" class="price-chart"><div class="empty-state">需要歷史資料才能繪圖</div></div><div class="chart-bottom"><span id="chartMin">—</span><span>資料來源：歷史日收盤價</span><span id="chartMax">—</span></div></div>
+          <div class="scenario-panel"><div class="scenario-title">未來可能價格區間 <button id="saveSnapshot" class="save-button" type="button">＋ 儲存這次推估</button></div><div class="period-pills" role="group" aria-label="預估期間"><button data-period="week" class="active" type="button">1 週</button><button data-period="month" type="button">1 個月</button><button data-period="quarter" type="button">3 個月</button></div><div id="scenarioBody" class="scenario-body"><div class="empty-state">等待歷史資料與分析</div></div><div id="techIndicators" class="technical-row"></div></div>
+        </div>
+        <div class="signal-decomposition"><div><div class="eyebrow">WHAT MOVES THIS ETF?</div><h3>訊號拆解</h3><p class="small-muted">從均線、短期動能及全球市場條件判讀，不是新聞因果證明。</p></div><div id="selectedSignals" class="signal-list">等待分析資料</div></div>
+        <div class="method-disclosure"><span>ⓘ</span><span id="methodText">推估區間為歷史報酬率和波動率的簡化情境模型，並非保證預測；不提供直接買賣訊號。</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="impact">
+      <div class="section-heading"><div><div class="eyebrow">02 / EXPOSURE MAP</div><h2>國際情勢會影響哪檔 ETF？</h2></div><span class="section-hint">曝險程度的概念式比較，並非價格變動預測</span></div>
+      <p class="section-description">把半導體、美國科技股、油價、利率與匯率的變化對照五檔 ETF。點一下每列查看解釋，<strong>不要把相關性誤當因果關係</strong>。</p>
+      <div class="table-scroller"><table class="impact-table"><thead><tr><th>風險因子</th><th>市場變化</th><th>0050</th><th>00702</th><th>00713</th><th>00929</th><th>00953B</th></tr></thead><tbody id="impactRows"><tr><td colspan="7" class="table-empty">正在取得市場因子</td></tr></tbody></table></div>
+      <div id="impactExplain" class="impact-explain">表格的影響程度是研究用的質化分類，不是統計回歸係數。</div>
+    </section>
+
+    <section class="section" id="simulator">
+      <div class="section-heading"><div><div class="eyebrow">03 / SCENARIO LAB</div><h2>全球事件壓力測試</h2></div><button type="button" id="resetShocks" class="btn-outline">重設情境</button></div>
+      <p class="section-description">自己調整假設，例如「科技股下跌 5%、油價上漲 10%、美債殖利率上升 0.3 個百分點」，查看五檔 ETF 對衝擊的<strong>示意敏感度</strong>。這不是經回測的股價預測，也不能代表真的會發生。</p>
+      <div class="simulator-grid">
+        <div class="sim-controls">
+          <label for="shockTech">美國科技股變動 <strong id="shockTechVal">−5.0%</strong></label><input type="range" id="shockTech" min="-12" max="12" value="-5" step="0.5">
+          <label for="shockOil">國際油價變動 <strong id="shockOilVal">+10.0%</strong></label><input type="range" id="shockOil" min="-30" max="30" value="10" step="1">
+          <label for="shockRate">美債殖利率變動 <strong id="shockRateVal">+0.30 百分點</strong></label><input type="range" id="shockRate" min="-1.5" max="1.5" value="0.3" step="0.05">
+          <div class="small-muted">滑桿僅改變假設條件，不會改寫真實行情，也不會發出交易指令。</div>
+        </div>
+        <div id="shockResults" class="shock-results">等待 ETF 行情…</div>
+      </div>
+    </section>
+
+    <section class="section" id="macro">
+      <div class="section-heading"><div><div class="eyebrow">03B / THE BIG PICTURE</div><h2>全球風險因子</h2></div><div class="section-hint">跨市場指標 · 自動更新</div></div>
+      <div id="factorGrid" class="factor-grid"><div class="empty-state">正在讀取全球市場...</div></div>
+      <div class="explain-row"><div><div class="eyebrow">WHY THIS DIRECTION?</div><h3>這次偏多／偏空的依據</h3></div><div id="reasons" class="reasons"><p class="small-muted">等待全球市場資料</p></div></div>
+    </section>
+
+    <section class="section" id="news">
+      <div class="section-heading"><div><div class="eyebrow">04 / WORLD WATCH</div><h2>國際事件與市場新聞</h2></div><div class="news-filters" role="group" aria-label="新聞篩選"><button type="button" class="active" data-news="全部">全部</button><button type="button" data-news="全球經濟">經濟／通膨</button><button type="button" data-news="戰爭地緣">戰爭／地緣</button><button type="button" data-news="科技產業">科技／晶片</button></div></div>
+      <div id="newsList" class="news-list"><div class="empty-state">正在取得新聞...</div></div>
+    </section>
+
+    <section class="section" id="portfolio">
+      <div class="section-heading"><div><div class="eyebrow">05 / PERSONAL POSITION SIMULATOR</div><h2>我的持股與盈虧試算</h2></div><span class="section-hint">手動輸入股數和買入均價，只存在本機瀏覽器</span></div>
+      <p class="section-description">不連接你的富邦券商、不取得交易憑證。輸入每檔持有股數與平均買入價後，按行情估算持倉市值、未實現損益。未計入配息、手續費、證交稅。</p>
+      <div class="table-scroller"><table class="portfolio-table"><thead><tr><th>ETF</th><th>持股數</th><th>平均買入價</th><th>市場價格</th><th>市值</th><th>未實現損益</th></tr></thead><tbody id="portfolioRows"></tbody></table></div>
+      <div class="portfolio-summary"><span>持倉市值 <strong id="portfolioValue">—</strong></span><span>未實現損益 <strong id="portfolioPnl">—</strong></span><button type="button" class="btn-outline" id="clearPortfolio">清空本機持股資料</button></div>
+    </section>
+
+    <section class="section" id="tracking">
+      <div class="section-heading"><div><div class="eyebrow">06 / TRANSPARENCY</div><h2>預估紀錄與驗證</h2></div><button id="clearHistory" class="btn-outline" type="button">清除本機紀錄</button></div>
+      <p class="tracking-help">點「儲存這次推估」，網站會在這台裝置記住當下區間。往後更新可以對照後續行情，避免事後才改口。資料只存於目前瀏覽器。</p>
+      <div id="snapshots" class="tracking-list"><div class="empty-state">目前沒有儲存的推估紀錄</div></div>
+    </section>
+    <footer><div>VECTOR. ETF INTELLIGENCE <span>· PERSONAL RESEARCH</span></div><p>本地研究版 v3.0。報價可能延遲或過時，資料取得不等於即時保證。全球事件只分析可取得的新聞標題，未閱讀新聞全文；價格預測為簡化統計情境，壓力測試是示意敏感度，均未經完整實盤校準。沒有串接生成式 AI，不會自動交易。</p><div class="footer-links"><a href="https://www.twse.com.tw/" target="_blank" rel="noopener noreferrer">臺灣證交所</a><a href="https://mis.twse.com.tw/stock/index.jsp" target="_blank" rel="noopener noreferrer">MIS 即時行情</a><a href="https://finance.yahoo.com/" target="_blank" rel="noopener noreferrer">Yahoo Finance</a></div></footer>
+  </main>
+</div>
+<script src="/app.js"></script>
+<script src="/v3.js"></script>
+</body>
+</html>
