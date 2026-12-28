@@ -1,7 +1,7 @@
-from flask import Flask, abort
+from flask import Flask, abort, jsonify, request
 from html import escape
-import json
-from pathlib import Path
+from render_monitor import snapshot
+from urllib.parse import urlsplit
 
 app = Flask(__name__)
 
@@ -34,45 +34,25 @@ CITY_MAP = {c["id"]: c for c in CITIES}
 
 CITY_COVERAGE = {
     "tainan": {
-        "label": "完整接入",
+        "label": "地方新聞部分接入",
         "class": "full",
-        "desc": "中央資料＋臺南市政府／臺南災害應變告示網已接入"
+        "desc": "中央氣象署與臺南市府新聞已接入；災害應變告示網提供查證連結"
     }
 }
 
 DEFAULT_COVERAGE = {
     "label": "基本接入",
     "class": "basic",
-    "desc": "全國豪雨、颱風等災害已連結至中央氣象署；其餘縣市除臺南市外，皆尚未連結該縣市之災防網頁，請等待更新。"
+    "desc": "全國豪雨、颱風等天氣警特報已連結至中央氣象署；除臺南市府新聞外，其餘縣市地方災防公告尚未自動接入，請等待更新。"
 }
 
 def get_city_coverage(city_id):
     return CITY_COVERAGE.get(city_id, DEFAULT_COVERAGE)
 
-TICKER_FILE = Path("/data/ticker.json")
-
-def load_ticker_events():
-    try:
-        if not TICKER_FILE.exists():
-            return []
-        data = json.loads(TICKER_FILE.read_text(encoding="utf-8"))
-        if not isinstance(data, list):
-            return []
-        return data
-    except Exception:
-        return []
-
 def render_ticker(city_name=None):
-    events = load_ticker_events()
-
-    if city_name:
-        events = [
-            e for e in events
-            if e.get("city") in (city_name, "全台", "全國")
-        ]
-
+    events = snapshot(city_name)["events"]
     if not events:
-        return '<span>✅ 目前尚無人工新增災害狀態公告</span>'
+        return '<span>目前尚無可顯示公告；不代表無災害，請查看資料源狀態。</span>'
 
     items = []
     for e in events:
@@ -89,14 +69,17 @@ def render_ticker(city_name=None):
         city = escape(str(e.get("city", "全台")))
         typ = escape(str(e.get("type", "災害資訊")))
         title = escape(str(e.get("title", "未命名公告")))
-        url = escape(str(e.get("url", "#")))
+        raw_url = str(e.get("url", ""))
+        if urlsplit(raw_url).scheme != "https":
+            continue
+        url = escape(raw_url, quote=True)
 
-        text = f"🚨【{source}｜{city}｜{typ}｜{level}】{title}｜點我查證"
+        text = f"【{source}｜{city}｜{typ}｜站內{level}】{title}｜點我查證"
         items.append(
             f'<a class="ticker-item" href="{url}" target="_blank" rel="noopener">{text}</a>'
         )
 
-    return "".join(items)
+    return "".join(items) or "<span>目前尚無可顯示公告。</span>"
 
 GENERAL_LINKS = [
     {
@@ -238,6 +221,12 @@ def css():
         color: #93c5fd;
         text-decoration: underline;
     }
+    .ticker:hover, .ticker:focus-within { animation-play-state: paused; }
+    .source-status { padding: 10px 36px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .source-status a { color: #93c5fd; }
+    @media (prefers-reduced-motion: reduce) {
+        .ticker { animation: none; white-space: normal; }
+    }
     @keyframes marquee {
         0% { transform: translateX(100vw); }
         100% { transform: translateX(-100%); }
@@ -354,6 +343,42 @@ def css():
 </style>
 """
 
+def render_sources():
+    rows = []
+    for source in snapshot()["sources"]:
+        last = source.get("last_success") or "尚無"
+        rows.append(f'<div><a href="{escape(source["url"])}" target="_blank" rel="noopener">{escape(source["name"])}</a>：{escape(source["status"])}｜上次成功：{escape(last)}</div>')
+    return "".join(rows)
+
+@app.route("/api/ticker")
+def ticker_api():
+    city = request.args.get("city")
+    if city and city not in {c["name"] for c in CITIES}:
+        abort(400)
+    result = jsonify(ticker=render_ticker(city), sources=render_sources())
+    result.headers["Cache-Control"] = "no-store"
+    return result
+
+REFRESH_SCRIPT = """
+<script>
+const ticker = document.querySelector('.ticker');
+const sources = document.querySelector('.source-status-content');
+async function refreshTicker() {
+  try {
+    const query = ticker.dataset.city ? '?city=' + encodeURIComponent(ticker.dataset.city) : '';
+    const response = await fetch('/api/ticker' + query, {cache:'no-store'});
+    if (!response.ok) throw Error('unavailable');
+    const data = await response.json();
+    if (ticker.innerHTML.trim() !== data.ticker.trim()) ticker.innerHTML = data.ticker;
+    sources.innerHTML = data.sources;
+  } catch {
+    sources.textContent = '目前無法取得更新，跑馬燈可能為舊資料，請直接查證官方公告。';
+  }
+}
+setInterval(refreshTicker, 60000);
+</script>
+"""
+
 def page_shell(title, body):
     return f"""
 <!doctype html>
@@ -366,6 +391,8 @@ def page_shell(title, body):
 </head>
 <body>
 {body}
+<details class="source-status" open><summary>資料來源與更新狀態（站內等級非官方警戒等級）</summary><div class="source-status-content">{render_sources()}</div></details>
+{REFRESH_SCRIPT}
 <footer>
     本站為個人災害資訊入口站，主要功能是彙整官方連結與快速入口；實際災害判斷與停班停課仍以政府機關正式公告為準。
 </footer>
@@ -401,7 +428,7 @@ def index():
     <h1>臺灣災害資訊入口站</h1>
     <div class="subtitle">
         全台停班停課、豪雨、地震、海嘯、災害應變資訊快速入口。<br>
-        目前版本：入口站模式，先提供官方資訊快速連結，後續再逐步加入自動監控與推播。
+        官方資訊自動更新；地震與海嘯尚未自動判讀，請使用官方連結。
     </div>
 </header>
 
@@ -413,7 +440,7 @@ def index():
 
 <main>
     <div class="notice">
-        全國豪雨、颱風等災害已連結至中央氣象署；其餘縣市除臺南市外，皆尚未連結該縣市之災防網頁，請等待更新。
+        全國豪雨、颱風等天氣警特報已連結至中央氣象署；除臺南市府新聞外，其餘縣市地方災防公告尚未自動接入，請等待更新。
     </div>
 
     <h2>全國通用災害入口</h2>
@@ -459,7 +486,7 @@ def city_page(city_id):
 </header>
 
 <div class="ticker-wrap">
-    <div class="ticker">
+    <div class="ticker" data-city="{escape(city["name"])}">
         {render_ticker(city["name"])}
     </div>
 </div>
@@ -484,4 +511,7 @@ def health():
     return {"status": "ok", "service": "taiwan-disaster-portal"}
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080)
+    import os
+    from render_monitor import start
+    start()
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT","8080")))
