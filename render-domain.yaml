@@ -1,0 +1,18 @@
+# Adopt the existing disaster-monitor web service; do not create compute resources.
+# Cloudflare DNS must be configured separately.
+services:
+  - type: web
+    name: taiwan-disaster-monitor
+    runtime: docker
+    repo: https://github.com/lixiang890421/taiwan-disaster-monitor
+    branch: render-migration
+    plan: free
+    region: singapore
+    numInstances: 1
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    renderSubdomainPolicy: enabled
+    domains:
+      - disaster.lixiang-cloud.com
